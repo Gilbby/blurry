@@ -1,0 +1,123 @@
+// Averages the camera into one pixel per block. The result is drawn back enlarged
+// without smoothing, which gives hard-edged square blocks.
+
+uniform float4x4 ViewProj;
+uniform texture2d image;
+uniform float2 area_pos;   // covered area in the camera image, 0..1
+uniform float2 area_size;
+uniform float2 grid;       // blocks across and down
+uniform float2 pixels;      // size of the covered area in camera pixels
+uniform float2 oval_middle; // the outline, in camera pixels from the area's corner
+uniform float2 oval_half;
+uniform float2 oval_corner; // 0: no outline, cover the whole area
+uniform float oval_block;   // whole blocks of this size make the outline; 0: smooth
+
+sampler_state linear_clamp {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+sampler_state point_clamp {
+	Filter   = Point;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+struct VertData {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertData VSDefault(VertData v)
+{
+	VertData o;
+	o.pos = mul(float4(v.pos.xyz, 1.0), ViewProj);
+	o.uv = v.uv;
+	return o;
+}
+
+float4 PSAverage(VertData v) : TARGET
+{
+	float2 block = floor(v.uv * grid);
+	float3 sum = float3(0.0, 0.0, 0.0);
+	for (int y = 0; y < 12; y++) {
+		for (int x = 0; x < 12; x++) {
+			float2 p = (block + (float2(x, y) + 0.5) / 12.0) / grid;
+			sum += image.SampleLevel(linear_clamp, area_pos + p * area_size, 0.0).rgb;
+		}
+	}
+	return float4(sum / 144.0, 1.0);
+}
+
+float4 PSBlocks(VertData v) : TARGET
+{
+	float4 c = image.SampleLevel(point_clamp, v.uv, 0.0);
+	float a = 1.0;
+	if (oval_corner.x > 0.0 && oval_corner.y > 0.0) {
+		// Same outline as Region::covers(). A block is drawn whole if the oval touches it.
+		float2 p = v.uv * pixels;
+		if (oval_block > 0.0)
+			p = (floor(p / oval_block) + 0.5) * oval_block;
+		float2 d = max(abs(p - oval_middle) - oval_block * 0.5 - (oval_half - oval_corner), float2(0.0, 0.0)) / oval_corner;
+		if (oval_block > 0.0)
+			a = length(d) <= 1.0 ? 1.0 : 0.0;
+		else // fades out over one pixel
+			a = saturate(1.0 - (length(d) - 1.0) * min(oval_corner.x, oval_corner.y));
+	}
+	return float4(c.rgb, a);
+}
+
+float4 PSCopy(VertData v) : TARGET
+{
+	return image.Sample(linear_clamp, v.uv);
+}
+
+// A small copy of the camera for face detection.
+float4 PSShrink(VertData v) : TARGET
+{
+	float3 sum = float3(0.0, 0.0, 0.0);
+	for (int y = 0; y < 4; y++) {
+		for (int x = 0; x < 4; x++) {
+			float2 p = v.uv + ((float2(x, y) + 0.5) / 4.0 - 0.5) / grid;
+			sum += image.SampleLevel(linear_clamp, p, 0.0).rgb;
+		}
+	}
+	return float4(sum / 16.0, 1.0);
+}
+
+technique Average
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSAverage(v);
+	}
+}
+
+technique Blocks
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSBlocks(v);
+	}
+}
+
+technique Copy
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSCopy(v);
+	}
+}
+
+technique Shrink
+{
+	pass
+	{
+		vertex_shader = VSDefault(v);
+		pixel_shader  = PSShrink(v);
+	}
+}
