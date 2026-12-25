@@ -10,6 +10,8 @@ A free OBS Studio filter that pixelates your face on your webcam, live. It can l
 - Everything runs on your PC. Blurry never uses the network
 - Works with cameras from 160x120 to 4K
 
+Like it? [Buy me a coffee](#buy-me-a-coffee).
+
 > **This is an early version.** It passes its tests with stand-in video, but it has been tried on only one real webcam. Always make a test recording before you rely on it. No face blur can promise to work every time.
 
 ## What you need
@@ -120,6 +122,16 @@ If PowerShell refuses to run the scripts, first run `Set-ExecutionPolicy -Scope 
 For the clip check, put a few photos of yourself named `me1.jpg`, `me2.jpg` and so on in `clips` to test hiding only you. It writes a pixelated copy of each recording to `clips/results`. Watch it as well: a clean report is not proof. Git ignores the whole `clips` folder.
 
 The test portraits are official NASA photos of astronauts. They do not mean NASA or the people shown endorse Blurry.
+
+## Buy me a coffee
+
+Blurry is free. If it helps you, you can send a tip in **USDT on the Tron network (TRC20)**:
+
+```
+TTWJXMp9kGiG68aopNi38F6ufE1Zo1PyBq
+```
+
+Send only USDT on TRC20 to this address. Coins sent on another network may be lost, and crypto payments cannot be undone. Tips are optional and do not unlock anything.
 
 ## Licence and credits
 
